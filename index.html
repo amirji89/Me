@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>قلب من</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap">
+<style>
+/* Layout: one centered stage, one screen at a time. Giant heart on the start screen, big tappable choices after. */
+:root {
+  --bg: #2a0a1a;
+  --bg-2: #4a1230;
+  --heart: #ff3d6e;
+  --heart-deep: #d11a4f;
+  --ink: #fff3f6;
+  --soft: #ffc2d3;
+  --font: "Vazirmatn", Tahoma, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  background: radial-gradient(120% 90% at 50% 20%, var(--bg-2), var(--bg));
+  padding-block: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
+  direction: rtl;
+}
+.stage {
+  min-height: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  text-align: center;
+}
+.screen { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 22px; animation: rise .5s ease both; }
+.heart-btn {
+  position: relative; width: min(78vw, 340px); aspect-ratio: 1; border: 0; padding: 0;
+  background: none; cursor: pointer; animation: beat 1.4s ease-in-out infinite;
+  filter: drop-shadow(0 18px 40px rgba(255, 61, 110, .45));
+  -webkit-tap-highlight-color: transparent;
+}
+.heart-btn svg { width: 100%; height: 100%; display: block; }
+.heart-btn span {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font: 800 clamp(2rem, 9vw, 3rem)/1 var(--font); color: #fff; padding-bottom: 6%;
+}
+.heart-btn:focus-visible, .choice:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 24px; }
+h1 { margin: 0; font-size: clamp(1.5rem, 6vw, 2rem); font-weight: 800; line-height: 1.5; text-wrap: balance; }
+.reply { margin: 0; font-size: clamp(1.25rem, 5vw, 1.6rem); font-weight: 600; line-height: 1.8; color: var(--soft); text-wrap: balance; }
+.choices { width: 100%; display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.choices.four { grid-template-columns: 1fr; }
+.choice {
+  font: 600 1.15rem/1.4 var(--font); color: var(--ink); background: rgba(255, 255, 255, .08);
+  border: 2px solid rgba(255, 194, 211, .35); border-radius: 18px; padding: 16px 14px; cursor: pointer;
+  transition: transform .15s, background .15s, border-color .15s; min-width: 0;
+}
+.choice:hover, .choice:active { background: var(--heart-deep); border-color: var(--heart); transform: scale(1.03); }
+.next {
+  font: 800 1.1rem var(--font); color: #fff; background: var(--heart); border: 0; border-radius: 999px;
+  padding: 14px 36px; cursor: pointer; box-shadow: 0 10px 24px rgba(255, 61, 110, .4);
+}
+.big-heart { width: 96px; height: 96px; animation: beat 1.4s ease-in-out infinite; }
+.final { font-size: clamp(1.5rem, 6.4vw, 2.1rem); font-weight: 800; line-height: 1.8; margin: 0; text-wrap: balance; }
+.float { position: fixed; bottom: -40px; color: var(--heart); opacity: .0; pointer-events: none; animation: up 5s linear forwards; }
+@keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.08); } 30% { transform: scale(1); } 45% { transform: scale(1.06); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes up { 0% { opacity: .8; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-110vh); } }
+@media (prefers-reduced-motion: reduce) { .heart-btn, .big-heart, .screen { animation: none; } .float { display: none; } }
+</style>
+
+<main class="stage" id="stage" aria-live="polite"></main>
+
+<script>
+var HEART = '<svg viewBox="0 0 100 90" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b92"/><stop offset="1" stop-color="#d11a4f"/></linearGradient></defs><path fill="url(#hg)" d="M50 88C20 64 2 46 2 26 2 12 13 2 27 2c9 0 17 5 23 13C56 7 64 2 73 2c14 0 25 10 25 24 0 20-18 38-48 62z"/></svg>';
+var stage = document.getElementById("stage");
+
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+function show(node) { stage.innerHTML = ""; stage.appendChild(node); var b = node.querySelector("button"); if (b) b.focus({ preventScroll: true }); }
+function confetti() {
+  for (var i = 0; i < 14; i++) {
+    var f = el("div", "float", "♥");
+    f.style.left = Math.random() * 100 + "vw";
+    f.style.fontSize = 16 + Math.random() * 28 + "px";
+    f.style.animationDelay = Math.random() * 0.8 + "s";
+    document.body.appendChild(f);
+    setTimeout(function (n) { n.remove(); }, 6000, f);
+  }
+}
+function choiceScreen(question, labels, four, onPick) {
+  var s = el("section", "screen");
+  s.appendChild(el("h1", "", question));
+  var box = el("div", "choices" + (four ? " four" : ""));
+  labels.forEach(function (l) {
+    var b = el("button", "choice", l);
+    b.type = "button";
+    b.addEventListener("click", function () { confetti(); onPick(l); });
+    box.appendChild(b);
+  });
+  s.appendChild(box);
+  show(s);
+}
+function replyScreen(text, next) {
+  var s = el("section", "screen");
+  var h = el("div"); h.className = "big-heart"; h.innerHTML = HEART; s.appendChild(h);
+  s.appendChild(el("p", "reply", text));
+  var b = el("button", "next", "بعدی");
+  b.type = "button";
+  b.addEventListener("click", next);
+  s.appendChild(b);
+  show(s);
+}
+function finalScreen() {
+  var s = el("section", "screen");
+  var h = el("div"); h.className = "big-heart"; h.innerHTML = HEART; s.appendChild(h);
+  s.appendChild(el("p", "final", "همیشه یادت باشه، من عاشق‌ترین آدم کره زمین برای توام که خوشگل‌ترین دختر زمینی ♥"));
+  var b = el("button", "next", "از اول");
+  b.type = "button";
+  b.addEventListener("click", start);
+  s.appendChild(b);
+  show(s);
+  confetti();
+}
+function q3() {
+  choiceScreen("یادت هست یا نه؟", ["آره", "نه"], false, function () { finalScreen(); });
+}
+function q2() {
+  var same = "بهترین دختر کره زمین";
+  choiceScreen("به خوشگلی خودت چند میدی؟", [same, same, same, same], true, function () {
+    replyScreen("معلومه که تو بهترینی", q3);
+  });
+}
+function q1() {
+  choiceScreen("منو دوست داری یا نه؟", ["آره", "نه"], false, function () {
+    replyScreen("میدونم که دوستم داری، نیازی به گفتن نبود", q2);
+  });
+}
+function start() {
+  var s = el("section", "screen");
+  var b = el("button", "heart-btn");
+  b.type = "button";
+  b.setAttribute("aria-label", "شروع");
+  b.innerHTML = HEART + "<span>شروع</span>";
+  b.addEventListener("click", function () { confetti(); q1(); });
+  s.appendChild(b);
+  show(s);
+}
+start();
+</script>
+
+</html>
